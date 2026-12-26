@@ -10,7 +10,7 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version: stable
-      - run: for f in cmd/sheet/*.go; do echo "BEGIN $f"; gofmt "$f"; echo END; done
+      - run: test -z "$(gofmt -l cmd)"
       - run: go test ./... && go vet ./...
       - run: go build -o /tmp/sheet ./cmd/sheet
       - uses: actions/checkout@v6
@@ -24,6 +24,12 @@ jobs:
           /tmp/sheet ansible loop
           /tmp/sheet terraform loop
           /tmp/sheet ss
+          /tmp/sheet rust borrow
+          /tmp/sheet -raw go for | grep -q "range xs"
+          /tmp/sheet find vmstat
+          /tmp/sheet help
+          /tmp/sheet sync
+          /tmp/sheet tf looops
           python3 - <<'PY'
           import statistics, subprocess, time
           samples = []

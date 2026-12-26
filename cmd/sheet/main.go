@@ -1,14 +1,14 @@
 package main
 
 import (
- "archive/zip"
- "errors"
- "flag"
- "fmt"
- "io"
- "os"
- "path/filepath"
- "strings"
+	"archive/zip"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
 )
 
 const usage = `sheet <topic> [card ...]      e.g. sheet go for,slc
@@ -29,139 +29,206 @@ Common keys where applicable
 `
 
 type view struct {
- out io.Writer
- raw,detail,color bool
+	out                io.Writer
+	raw, detail, color bool
 }
 
-func (v view) printCard(lang string,c card) {
- if !v.raw {
-  start,end:="",""
-  if v.color {start,end="\033[1;36m","\033[0m"}
-  fmt.Fprintf(v.out,"%s%s / %s%s\n",start,lang,c.Name,end)
-  if v.detail && c.Description!="" {fmt.Fprintln(v.out,c.Description)}
- }
- fmt.Fprintln(v.out,strings.TrimRight(c.Syntax,"\n"))
+func (v view) printCard(lang string, c card) {
+	if !v.raw {
+		start, end := "", ""
+		if v.color {
+			start, end = "\033[1;36m", "\033[0m"
+		}
+		fmt.Fprintf(v.out, "%s%s / %s%s\n", start, lang, c.Name, end)
+		if v.detail && c.Description != "" {
+			fmt.Fprintln(v.out, c.Description)
+		}
+	}
+	fmt.Fprintln(v.out, strings.TrimRight(c.Syntax, "\n"))
 }
 
-func (v view) show(lang string,t topic,keys []string) error {
- if len(keys)==1 && (keys[0]=="help" || keys[0]=="--help" || keys[0]=="-h") {
-  for _,c:=range t.Cards {
-   line:=strings.Join(c.Alias,", ")
-   if len(c.Include)>0 {line+="  → "+strings.Join(c.Include," + ")}
-   fmt.Fprintf(v.out,"%-22s %s\n",c.Name,line)
-  }
-  return nil
- }
- if len(keys)==0 {keys=[]string{"all"}}
- seen:=map[int]bool{}
- var order []int
- add:=func(i int) {
-  if !seen[i] {seen[i]=true;order=append(order,i)}
- }
- for _,k:=range keys {
-  if k=="all" || k=="full" || k=="everything" {
-   for i,c:=range t.Cards {if len(c.Include)==0 {add(i)}}
-   continue
-  }
-  i,ok:=t.Index[k]
-  if !ok {return fmt.Errorf("unknown card %q — try sheet %s help or sheet find %s",k,lang,k)}
-  c:=t.Cards[i]
-  if len(c.Include)==0 {add(i)}
-  for _,member:=range c.Include {add(t.Index[strings.ToLower(member)])}
- }
- for j,i:=range order {
-  if j>0 {fmt.Fprintln(v.out)}
-  v.printCard(lang,t.Cards[i])
- }
- return nil
+func (v view) show(lang string, t topic, keys []string) error {
+	if len(keys) == 1 && (keys[0] == "help" || keys[0] == "--help" || keys[0] == "-h") {
+		for _, c := range t.Cards {
+			line := strings.Join(c.Alias, ", ")
+			if len(c.Include) > 0 {
+				line += "  → " + strings.Join(c.Include, " + ")
+			}
+			fmt.Fprintf(v.out, "%-22s %s\n", c.Name, line)
+		}
+		return nil
+	}
+	if len(keys) == 0 {
+		keys = []string{"all"}
+	}
+	seen := map[int]bool{}
+	var order []int
+	add := func(i int) {
+		if !seen[i] {
+			seen[i] = true
+			order = append(order, i)
+		}
+	}
+	for _, k := range keys {
+		if k == "all" || k == "full" || k == "everything" {
+			for i, c := range t.Cards {
+				if len(c.Include) == 0 {
+					add(i)
+				}
+			}
+			continue
+		}
+		i, ok := t.Index[k]
+		if !ok {
+			return fmt.Errorf("unknown card %q — try sheet %s help or sheet find %s", k, lang, k)
+		}
+		c := t.Cards[i]
+		if len(c.Include) == 0 {
+			add(i)
+		}
+		for _, member := range c.Include {
+			add(t.Index[strings.ToLower(member)])
+		}
+	}
+	for j, i := range order {
+		if j > 0 {
+			fmt.Fprintln(v.out)
+		}
+		v.printCard(lang, t.Cards[i])
+	}
+	return nil
 }
 
-func (v view) search(z *zip.ReadCloser,m manifest,words []string) error {
- if len(words)==0 {return errors.New("usage: sheet find <words>")}
- hits:=0
- for _,l:=range m.Languages {
-  var t topic
-  if err:=get(z,l.Name,&t);err!=nil{return err}
-  for _,c:=range t.Cards {
-   hay:=strings.ToLower(strings.Join([]string{l.Name,c.Name,strings.Join(c.Alias," "),c.Description,c.Syntax}," "))
-   if matches(hay,words) {
-    fmt.Fprintf(v.out,"%-14s %-22s %s\n",l.Name,c.Name,c.Description)
-    hits++
-   }
-  }
- }
- if hits==0{return errors.New("no matches")}
- return nil
+func (v view) search(z *zip.ReadCloser, m manifest, words []string) error {
+	if len(words) == 0 {
+		return errors.New("usage: sheet find <words>")
+	}
+	hits := 0
+	for _, l := range m.Languages {
+		var t topic
+		if err := get(z, l.Name, &t); err != nil {
+			return err
+		}
+		for _, c := range t.Cards {
+			hay := strings.ToLower(strings.Join([]string{l.Name, c.Name, strings.Join(c.Alias, " "), c.Description, c.Syntax}, " "))
+			if matches(hay, words) {
+				fmt.Fprintf(v.out, "%-14s %-22s %s\n", l.Name, c.Name, c.Description)
+				hits++
+			}
+		}
+	}
+	if hits == 0 {
+		return errors.New("no matches")
+	}
+	return nil
 }
 
-func matches(hay string,words []string) bool {
- for _,w:=range words {if !strings.Contains(hay,w){return false}}
- return true
+func matches(hay string, words []string) bool {
+	for _, w := range words {
+		if !strings.Contains(hay, w) {
+			return false
+		}
+	}
+	return true
 }
 
-func (v view) query(dest string,args []string) error {
- z,err:=zip.OpenReader(dest)
- if err!=nil{return fmt.Errorf("run sheet sync to rebuild catalog: %w",err)}
- defer z.Close()
- var m manifest
- if err=get(z,"manifest",&m);err!=nil{return err}
- if len(args)==0 || args[0]=="help" || args[0]=="list" {
-  if len(args)==0 || args[0]!="list" {fmt.Fprintln(v.out,usage)}
-  for _,l:=range m.Languages {fmt.Fprintf(v.out,"%-14s %s\n",l.Name,strings.Join(l.Alias,", "))}
-  return nil
- }
- if args[0]=="find" || args[0]=="search" {return v.search(z,m,args[1:])}
- lang,keys:="linux",args
- for _,l:=range m.Languages {
-  if strings.EqualFold(args[0],l.Name) || matchesAlias(l.Alias,args[0]) {
-   lang,keys=l.Name,args[1:]
-   break
-  }
- }
- var t topic
- if err=get(z,lang,&t);err!=nil{return err}
- if len(keys)==1 && keys[0]=="for loop" {keys[0]="loop"}
- exact:=false; if len(keys)==1 { _,exact=t.Index[keys[0]] }; if !exact {
-  keys=strings.Fields(strings.ReplaceAll(strings.Join(keys," "),","," "))
- }
- return v.show(lang,t,keys)
+func (v view) query(dest string, args []string) error {
+	z, err := zip.OpenReader(dest)
+	if err != nil {
+		return fmt.Errorf("run sheet sync to rebuild catalog: %w", err)
+	}
+	defer z.Close()
+	var m manifest
+	if err = get(z, "manifest", &m); err != nil {
+		return err
+	}
+	if len(args) == 0 || args[0] == "help" || args[0] == "list" {
+		if len(args) == 0 || args[0] != "list" {
+			fmt.Fprint(v.out, usage)
+		}
+		for _, l := range m.Languages {
+			fmt.Fprintf(v.out, "%-14s %s\n", l.Name, strings.Join(l.Alias, ", "))
+		}
+		return nil
+	}
+	if args[0] == "find" || args[0] == "search" {
+		return v.search(z, m, args[1:])
+	}
+	lang, keys := "linux", args
+	for _, l := range m.Languages {
+		if strings.EqualFold(args[0], l.Name) || matchesAlias(l.Alias, args[0]) {
+			lang, keys = l.Name, args[1:]
+			break
+		}
+	}
+	var t topic
+	if err = get(z, lang, &t); err != nil {
+		return err
+	}
+	if len(keys) == 1 && keys[0] == "for loop" {
+		keys[0] = "loop"
+	}
+	exact := false
+	if len(keys) == 1 {
+		_, exact = t.Index[keys[0]]
+	}
+	if !exact {
+		keys = strings.Fields(strings.ReplaceAll(strings.Join(keys, " "), ",", " "))
+	}
+	return v.show(lang, t, keys)
 }
 
-func matchesAlias(aliases []string,s string) bool {
- for _,a:=range aliases {if strings.EqualFold(a,s){return true}}
- return false
+func matchesAlias(aliases []string, s string) bool {
+	for _, a := range aliases {
+		if strings.EqualFold(a, s) {
+			return true
+		}
+	}
+	return false
 }
 
 func run() error {
- base:=flag.String("backend",origin,"catalog directory or URL")
- raw:=flag.Bool("raw",false,"omit headings")
- detail:=flag.Bool("detailed",false,"include descriptions")
- refresh:=flag.Bool("refresh",false,"refresh catalog before lookup")
- all:=flag.Bool("refresh-all",false,"refresh catalog and exit")
- flag.Usage=func(){fmt.Print(usage);flag.PrintDefaults()}
- flag.Parse()
- args:=flag.Args()
- for i,s:=range args {args[i]=strings.ToLower(s)}
- dir,err:=os.UserCacheDir()
- if err!=nil{return err}
- dest:=filepath.Join(dir,"sheet","catalog-v1.zip")
- _,stat:=os.Stat(dest)
- syncOnly:=*all || len(args)>0 && args[0]=="sync"
- if !syncOnly && !*refresh && *base==origin && errors.Is(stat,os.ErrNotExist) && (len(args)==0 || args[0]=="help") {
-  fmt.Print(usage)
-  fmt.Println("Run sheet sync to install all topics.")
-  return nil
- }
- if syncOnly || *refresh || *base!=origin || errors.Is(stat,os.ErrNotExist) {
-  if err=syncCatalog(*base,dest);err!=nil{return fmt.Errorf("sync failed: %w",err)}
-  if syncOnly {fmt.Println("Catalog ready:",dest);return nil}
- }
- info,err:=os.Stdout.Stat()
- _,plain:=os.LookupEnv("NO_COLOR")
- color:=err==nil && info.Mode()&os.ModeCharDevice!=0 && !plain && os.Getenv("TERM")!="dumb"
- return (view{os.Stdout,*raw,*detail,color}).query(dest,args)
+	base := flag.String("backend", origin, "catalog directory or URL")
+	raw := flag.Bool("raw", false, "omit headings")
+	detail := flag.Bool("detailed", false, "include descriptions")
+	refresh := flag.Bool("refresh", false, "refresh catalog before lookup")
+	all := flag.Bool("refresh-all", false, "refresh catalog and exit")
+	flag.Usage = func() { fmt.Print(usage); flag.PrintDefaults() }
+	flag.Parse()
+	args := flag.Args()
+	for i, s := range args {
+		args[i] = strings.ToLower(s)
+	}
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		return err
+	}
+	dest := filepath.Join(dir, "sheet", "catalog-v1.zip")
+	_, stat := os.Stat(dest)
+	syncOnly := *all || len(args) > 0 && args[0] == "sync"
+	if !syncOnly && !*refresh && *base == origin && errors.Is(stat, os.ErrNotExist) && (len(args) == 0 || args[0] == "help") {
+		fmt.Print(usage)
+		fmt.Println("Run sheet sync to install all topics.")
+		return nil
+	}
+	if syncOnly || *refresh || *base != origin || errors.Is(stat, os.ErrNotExist) {
+		if err = syncCatalog(*base, dest); err != nil {
+			return fmt.Errorf("sync failed: %w", err)
+		}
+		if syncOnly {
+			fmt.Println("Catalog ready:", dest)
+			return nil
+		}
+	}
+	info, err := os.Stdout.Stat()
+	_, plain := os.LookupEnv("NO_COLOR")
+	color := err == nil && info.Mode()&os.ModeCharDevice != 0 && !plain && os.Getenv("TERM") != "dumb"
+	return (view{os.Stdout, *raw, *detail, color}).query(dest, args)
 }
 
 func main() {
- if err:=run();err!=nil {fmt.Fprintln(os.Stderr,"sheet:",err);os.Exit(1)}
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, "sheet:", err)
+		os.Exit(1)
+	}
 }
