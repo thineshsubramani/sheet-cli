@@ -1,162 +1,49 @@
-# 🧠 sheet-cli — Your Terminal Cheat Sheet Sidekick
+# sheet
 
-Simple Go CLI to fetch and display syntax snippets for popular programming languages like **Go**, **Python**, etc., from a remote YAML-based backend. Built-in alias support, multi-layer caching, and colorized output. Fast, clean, and made for DevOps/SREs who live in terminals. Now at **v0.1.0-alpha** with a slick Makefile and no import cycle headaches! 🚀
+A Go binary for instant, offline syntax and command lookup. The separate [cheatsheet catalog](https://github.com/thineshsubramani/cheatsheet) owns languages, shortcuts and snippets.
 
----
+## Install
 
-## 🌐 Backend YAML Source
-
-All cheat sheets are hosted here:  
-**[Backend YAML Files](https://github.com/thineshsubramani/cheatsheet)**
-
----
-
-## ⚡ Cache System
-
-Multi-layer caching for speed and offline support:
-1. 🧠 **In-memory** – Fastest access after first load  
-2. 💾 **Local file** – Cached YAML files stored locally  
-3. 🌐 **Remote GitHub** – Fetched if not cached or forced refresh  
-
-Use `-refresh-all` to reload everything manually.
-
----
-
-## 🚀 Usage
+Use Go 1.22.2 or later. Keep the Go bin directory on PATH.
 
 ```bash
-sheet <language> [section1,section2,...]
+go install github.com/thineshsubramani/sheet-cli/cmd/sheet@main
+export PATH="$(go env GOPATH)/bin:$PATH"
+sheet sync
+alias s=sheet
 ```
 
-### ✅ Basic Examples
+Add the alias to ~/.bashrc or ~/.zshrc to keep it. Avoid aliasing go, git, terraform or rust tools. Optional Bash tab completion is in [completion.bash](completion.bash). Source it from a local clone.
 
-```bash
-sheet go map,slice
-sheet go help
-sheet python all
-```
+## Muscle memory
 
-### 🧽 Refresh All Cache
+| Command | Result |
+| --- | --- |
+| s help / s list | Common keys and available topics / just topics |
+| s go help | All Go cards and aliases |
+| s go for | Only for forms, including range |
+| s go while | Go's condition-only and indefinite forms |
+| s rs loop | for, while, while let, loop and labeled break |
+| s tf loop | for expressions, for_each, count and dynamic blocks |
+| s ansible loop | Task loops, retries and Jinja iteration |
+| s go var,arr slc | Multiple cards in query order, duplicates removed |
+| s rust own borrow lifetime | Ownership, references and lifetimes |
+| s linux triage | First checks for a slow Linux host |
+| s ss / s vmstat / s journalctl | Direct Linux shortcuts |
+| s find timeout | Search names, aliases, descriptions and snippet text |
+| s -raw go for | Without titles or ANSI escapes |
+| s -detailed tf for_each | Include the explanation |
 
-```bash
-sheet --refresh-all
-```
+Use **var string char arr slc map for while loop cond struct func** wherever applicable. Some languages use the nearest idiom. Use **g** for Go, **gt** for Git, **rs** for Rust and **tf** for Terraform. Topic names take priority over Linux shortcuts. Use `sheet linux net` for Linux networking and `sheet net` for networking theory. Bare topics and `all` print all individual cards. Pipe large results to `less`. Flags go before the topic. The program displays snippets only. Some examples assume imports or existing variables. Check commands before running them.
 
-### 📖 Flags
+## Updates and offline behavior
 
-| Flag            | Shortcut | Description                                   |
-|-----------------|----------|-----------------------------------------------|
-| `--backend`     | `-b`     | Custom backend base URL or local path         |
-| `--detailed`    | `-d`     | Show detailed output with descriptions       |
-| `--refresh`     | `-r`     | Force refresh cache for specified language   |
-| `--refresh-all` | `-R`     | Refresh cache for all languages              |
+- Run `sheet sync` after data changes. First lookup also installs the catalog if absent. After installation, ordinary lookups require no network or background process.
+- `sheet -backend ../cheatsheet sync` installs a local checkout. A custom backend replaces the active snapshot. Use `sheet sync` to restore the default. Legacy -refresh and -refresh-all rebuild the full snapshot.
+- Sync fetches main.yaml and the registered files, checks keys and group references, then renames a temporary file over the cache. A failed download or invalid group leaves the previous snapshot available. On Linux the file is under `$XDG_CACHE_HOME/sheet/catalog-v1.zip` (normally ~/.cache/sheet). The old ~/.sheet_cache is ignored.
+- ZIP entries are stored uncompressed, one JSON index per topic. Startup reads the directory and manifest, then decodes the requested topic. Cost is linear in topic count plus selected topic bytes, with average O(1) map lookup per key after decoding. Full-text search scans all topics. Output cost scales with bytes printed.
+- Set NO_COLOR to disable terminal colors. Redirected output is plain text.
 
----
+## Development
 
-## 🧩 Aliases and Help
-
-Every section can optionally define an alias (e.g., `map` → `m`) in the YAML.  
-Use `help` as the section name to list all available sections with their aliases:
-
-```bash
-sheet go help
-```
-
----
-
-## 🎨 Output Colors
-
-- 💙 **Titles** = Cyan
-- 💛 **Descriptions** = Yellow
-- 💚 **Syntax/Code** = Green
-
-Built-in ANSI terminal coloring. Works great on:
-- macOS/Linux terminals ✅
-- Git Bash, WSL, MobaXterm on Windows ✅
-
----
-
-## ✍️ Example Output
-
-```bash
-sheet go map
-```
-
-```
----- Map ----
-Go maps basics
-
-m := map[string]int{"a": 1, "b": 2}
-fmt.Println(m["a"]) // access map
-```
-
----
-
-## 🛠️ Installation & Development
-
-Grab it from GitHub:
-```bash
-go install github.com/thineshsubramani/sheet-cli/cmd/sheet@v0.1.0-alpha
-```
-
-Build locally for Windows/Linux:
-```bash
-cd sheet-cli
-make all
-```
-
-Binaries land in `bin/`:
-- `sheet-windows-amd64.exe`
-- `sheet-linux-amd64`
-
-Clean up:
-```bash
-make clean
-```
-
----
-
-## 🎉 Release: v0.1.0-alpha
-
-**Just dropped!** The first alpha release is live on GitHub:  
-[https://github.com/thineshsubramani/sheet-cli/releases/tag/v0.1.0-alpha](https://github.com/thineshsubramani/sheet-cli/releases/tag/v0.1.0-alpha)
-
-**What’s New:**
-- 🛠️ Fixed import cycle with a shiny new `file` package.
-- 📦 Added `Makefile` for easy Windows/Linux builds.
-- 💪 Ready for testing with full caching and alias support.
-
-Download the binaries and give it a spin! Feedback welcome—this is alpha, so expect some rough edges. 🤘
-
----
-
-## 👊 That's It!
-
-Run, fetch, and hack. Update your YAMLs, hit `--refresh-all`, and sync changes instantly.  
-Made for SREs and CLI lovers who don’t wanna open a browser for every damn syntax question.
-
----
-
-## 🌟 Wanna Amp It Up?
-
-Let me know if you want to add:
-- 📂 Support for custom local YAML paths
-- 🔌 Offline-only mode
-- 🔄 GitHub-style auto-update checker
-
-Happy hacking, Thinesh 🤘
-
----
-
-### Notes
-- **Vibes & Emojis**: Kept the bold, punchy tone and emoji flair intact! 😎
-- **Updates**:
-  - Changed `go run main.go` to `sheet` for installed usage.
-  - Updated flags to match the latest code (`--refresh`, `--refresh-all`).
-  - Added `-R` shortcut for `--refresh-all`.
-  - Included `v0.1.0-alpha` release details with GitHub link.
-  - Highlighted `Makefile` and import cycle fix.
-  - Fixed typo reference (`§ions` → `sections`).
-- **Backend**: Assumes `https://raw.githubusercontent.com/thineshsubramani/cheatsheet/main/` is live. If not, you may need a local YAML path or mock data for testing.
-
-If you need tweaks or hit runtime issues (e.g., backend errors), share the details, and I’ll keep the fixes as slick as this README! 🔥
+Run `make test` for Go tests and vet, `make install` for a local build, or `make` for Linux and Windows amd64 binaries. CI also checks local and remote sync and measures 100 separate CLI invocations.
