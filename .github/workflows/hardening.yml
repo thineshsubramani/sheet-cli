@@ -19,6 +19,19 @@ jobs:
           path: catalog
       - run: |
           /tmp/sheet -backend ./catalog sync
+          for lang in go rs python c cpp js node bash tf ansible; do
+            /tmp/sheet "$lang" core loop adv > /dev/null
+            /tmp/sheet "$lang" var string char arr slc map for while cond struct func error iter sort concurrency cleanup > /dev/null
+          done
+          for lang in go rs python c cpp js node bash; do
+            /tmp/sheet "$lang" ds bs > /dev/null
+          done
+          export PATH="/tmp:$PATH"
+          source ./completion.bash
+          COMP_CWORD=2
+          COMP_WORDS=(sheet bash ad)
+          _sheet_complete
+          [[ " ${COMPREPLY[*]} " == *" adv "* ]]
           /tmp/sheet go for
           /tmp/sheet rust loop
           /tmp/sheet ansible loop

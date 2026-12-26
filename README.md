@@ -20,6 +20,10 @@ Add the alias to ~/.bashrc or ~/.zshrc to keep it. Avoid aliasing go, git, terra
 | Command | Result |
 | --- | --- |
 | s help / s list | Common keys and available topics / just topics |
+| s bash core | Shared syntax in a consistent order across ten coding topics |
+| s bash adv | Error handling, iterators, sorting, concurrency, cleanup and advanced Bash |
+| s rust ds | Arrays, slices, maps, stacks and queues |
+| s go bs | Lower bound with duplicate keys on sorted input |
 | s go help | All Go cards and aliases |
 | s go for | Only for forms, including range |
 | s go while | Go's condition-only and indefinite forms |

@@ -22,8 +22,11 @@ sheet -raw rust borrow        plain snippet without headings
 sheet -detailed tf loop       include explanations
 
 Common keys where applicable
-  var string char arr slc map cond struct func
-  for / while = one form    loop = all iteration forms
+  core  var string char arr slc map for while cond struct func
+  loop  all iteration forms, including language-specific alternatives
+  adv   error iter sort concurrency cleanup + topic-specific patterns
+  ds    arr slc map stack queue     bs  binary search (programming and Bash)
+  bash  getopts nameref regex lock expand retry
   rust own borrow lifetime trait iter error
   linux triage cpu mem io ss logs dns fd builtin
 `

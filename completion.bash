@@ -2,9 +2,9 @@
 _sheet_complete() {
     local current="${COMP_WORDS[COMP_CWORD]}" candidates
     if (( COMP_CWORD == 1 )); then
-        candidates="$(sheet list | awk '{print $1}') help list sync find"
+        candidates="$(sheet list | awk '{gsub(/,/, ""); print}') help list sync find"
     elif [[ ${COMP_WORDS[1]} != -* && ${COMP_WORDS[1]} != find ]]; then
-        candidates="$(sheet "${COMP_WORDS[1]}" help 2>/dev/null | awk '{print $1}') help all"
+        candidates="$(sheet "${COMP_WORDS[1]}" help 2>/dev/null | awk '{sub(/  →.*/, ""); gsub(/,/, ""); print}') help all"
     else
         return 0
     fi
