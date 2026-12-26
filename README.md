@@ -57,3 +57,7 @@ Run `make test` for Go tests and vet, `make install` for a local build, or `make
 Use `sheet go map get`, `sheet rs string split`, `sheet bash arr sort`, and `sheet tf file read`. A registered two-word operation takes priority. Use commas for independent cards such as `sheet go arr,sort`. Use `sheet go map ops` for all map operations.
 
 Select a level with l1 (fundamentals), l2 (collections), l3 (practical), l4 (advanced), l5 (production), or l6 (systems). Refresh the catalog with `sheet sync`. [Standalone Neovim instructions](https://github.com/thineshsubramani/cheatsheet#standalone-neovim-plugin-09) are separate. The CLI never loads the plugin.
+
+## Linux diagnostics
+
+Run `sheet sync` to refresh the local data. Try `sheet linux index` for categories, `sheet linux net` for a network checklist, or `sheet linux net curl` for HTTP timings. Direct shortcuts include `sheet mpstat`, `sheet dmesg`, `sheet iostat`, and `sheet curl`. Use `sheet linux proc` to find a PID and inspect usage. Each group prints in full in the CLI. Neovim pages the same cards independently.

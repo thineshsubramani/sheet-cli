@@ -47,6 +47,16 @@ jobs:
           /tmp/sheet rust loop
           /tmp/sheet ansible loop
           /tmp/sheet terraform loop
+          for group in net sys proc cpu mem io disk logs svc builtin triage; do
+            /tmp/sheet linux "$group" > /dev/null
+          done
+          for pair in "net curl" "sys dmesg" "cpu mpstat" "io iostat" "proc pgrep"; do
+            read -r group tool <<< "$pair"
+            /tmp/sheet -raw linux "$group" "$tool" > /tmp/qualified
+            /tmp/sheet -raw "$tool" > /tmp/direct
+            diff -u /tmp/qualified /tmp/direct
+            grep -F "$tool " /tmp/direct
+          done
           /tmp/sheet ss
           /tmp/sheet rust borrow
           /tmp/sheet -raw go for | grep -q "range xs"
