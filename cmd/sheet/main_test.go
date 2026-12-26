@@ -1,0 +1,42 @@
+package main
+
+import (
+ "bytes"
+ "os"
+ "path/filepath"
+ "testing"
+ "net/http"
+ "net/http/httptest"
+)
+
+func TestCatalog(t *testing.T) {
+ dir:=t.TempDir()
+ dest:=filepath.Join(dir,"catalog.zip")
+ write:=func(name,s string){t.Helper();if err:=os.WriteFile(filepath.Join(dir,name),[]byte(s),0600);err!=nil{t.Fatal(err)}}
+ write("main.yaml","languages: [{name: linux, alias: [li], database: cards.yaml}]")
+ write("cards.yaml",`- {name: for, syntax: first, alias: [range]}
+- {name: while, syntax: second}
+- {name: loop, alias: [loops], include: [for, while]}`)
+ if err:=syncCatalog(dir,dest);err!=nil{t.Fatal(err)}
+ write("cards.yaml","- {name: broken, include: [missing]}")
+ if syncCatalog(dir,dest)==nil{t.Fatal("accepted broken group")}
+ for _,tc:=range []struct{args []string; want string}{
+ {[]string{"li","range"},"first\n"},
+ {[]string{"for"},"first\n"},
+ {[]string{"linux","loops,for"},"first\n\nsecond\n"},
+ {[]string{"linux","all"},"first\n\nsecond\n"},
+ }{
+ var b bytes.Buffer
+ if err:=(view{out:&b,raw:true}).query(dest,tc.args);err!=nil || b.String()!=tc.want {t.Fatalf("%v: %q %v",tc.args,b.String(),err)}
+ }
+}
+
+func TestInvalid(t *testing.T) {
+ for _,s:=range []string{"[]","[{name: x, syntax: a}, {name: X, syntax: b}]","[{name: x, include: [x]}]","[{name: x, syntax: a, include: [x]}]"}{
+ if _,err:=compile([]byte(s));err==nil {t.Fatal(s)}
+ }
+ srv:=httptest.NewServer(http.NotFoundHandler())
+ defer srv.Close()
+ if _,err:=readSource(srv.URL,"main.yaml");err==nil{t.Fatal("accepted 404")}
+ if _,err:=readSource(".","../test");err==nil{t.Fatal("accepted traversal")}
+}
