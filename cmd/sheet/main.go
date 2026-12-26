@@ -22,6 +22,8 @@ sheet -raw rust borrow        plain snippet without headings
 sheet -detailed tf loop       include explanations
 
 Common keys where applicable
+  l1..l6  fundamentals, structures, practical, patterns, production, systems
+  map get / string split / arr sort    commas separate cards: arr,sort
   core  var string char arr slc map for while cond struct func
   loop  all iteration forms, including language-specific alternatives
   adv   error iter sort concurrency cleanup + topic-specific patterns
@@ -176,9 +178,32 @@ func (v view) query(dest string, args []string) error {
 		_, exact = t.Index[keys[0]]
 	}
 	if !exact {
-		keys = strings.Fields(strings.ReplaceAll(strings.Join(keys, " "), ",", " "))
+		keys = operations(t.Index, strings.Join(keys, " "))
+		if len(args) > 1 && len(keys) == 0 {
+			return errors.New("empty card selection")
+		}
 	}
 	return v.show(lang, t, keys)
+}
+
+// Resolve registered two-word keys within, but never across, comma boundaries.
+func operations(index map[string]int, input string) []string {
+	var keys []string
+	for _, part := range strings.Split(input, ",") {
+		words := strings.Fields(part)
+		for i := 0; i < len(words); i++ {
+			key := words[i]
+			if i+1 < len(words) {
+				pair := key + " " + words[i+1]
+				if _, ok := index[pair]; ok {
+					key = pair
+					i++
+				}
+			}
+			keys = append(keys, key)
+		}
+	}
+	return keys
 }
 
 func matchesAlias(aliases []string, s string) bool {

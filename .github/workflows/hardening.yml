@@ -3,6 +3,16 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
+  editor:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: thineshsubramani/cheatsheet
+          persist-credentials: false
+      - run: python3 -m pip install PyYAML && python3 export.py --check
+      - run: sudo apt-get update -qq && sudo apt-get install -y neovim
+      - run: nvim --headless -u NONE -i NONE -n -l tests/nvim.lua
   test:
     runs-on: ubuntu-latest
     steps:
@@ -20,6 +30,7 @@ jobs:
       - run: |
           /tmp/sheet -backend ./catalog sync
           for lang in go rs python c cpp js node bash tf ansible; do
+            /tmp/sheet "$lang" map get string split arr sort l1 l2 l3 l4 l5 l6 > /dev/null
             /tmp/sheet "$lang" core loop adv > /dev/null
             /tmp/sheet "$lang" var string char arr slc map for while cond struct func error iter sort concurrency cleanup > /dev/null
           done

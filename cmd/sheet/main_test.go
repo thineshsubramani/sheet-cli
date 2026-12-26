@@ -60,3 +60,17 @@ func TestInvalid(t *testing.T) {
 		t.Fatal("accepted traversal")
 	}
 }
+
+func TestOperations(t *testing.T) {
+	index := map[string]int{"map get": 0, "arr sort": 1}
+	got := operations(index, "map get arr,sort cond struct arr sort")
+	want := []string{"map get", "arr", "sort", "cond", "struct", "arr sort"}
+	if len(got) != len(want) {
+		t.Fatal(got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatal(got)
+		}
+	}
+}
