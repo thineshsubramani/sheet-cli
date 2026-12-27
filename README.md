@@ -80,3 +80,5 @@ Use `sheet TOPIC help` for individual examples. Use `l1` through `l6` to practic
 For telemetry, replace labels and metrics with local names. Use a counter for request rates and a classic histogram in seconds for PromQL percentiles. LogQL assumes one access log per request with numeric duration_ms. Check units before comparing. Try grouping failures by service, then compare the same window yesterday. In SQL and mongosh use a lab requests table or collection with fields shown by `start`. MongoDB percentile examples need 7+. Writes and DDL are labeled.
 
 Reference manuals · [PromQL](https://prometheus.io/docs/prometheus/latest/querying/functions/) · [LogQL](https://grafana.com/docs/loki/latest/query/metric_queries/) · [PostgreSQL](https://www.postgresql.org/docs/current/functions-aggregate.html) · [MongoDB](https://www.mongodb.com/docs/manual/aggregation/)
+
+Linux tool lookups stay under `sheet linux help`. Try `sheet linux perf stat`, `sheet linux bpftrace net`, or `sheet linux packages apt`. Bare `sheet linux perf` retains the general performance overview. Direct forms like `sheet perf stat` still work. Run `sheet sync` after updating the binary.

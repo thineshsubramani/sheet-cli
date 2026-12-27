@@ -9,6 +9,11 @@ _sheet_complete() {
         else
             candidates="$(sheet "${COMP_WORDS[2]}" help | awk '{sub(/  →.*/, ""); gsub(/,/, ""); print}')"
         fi
+    elif (( COMP_CWORD == 3 )) && [[ ${COMP_WORDS[1]} == linux ]]; then
+        candidates="$(sheet linux "${COMP_WORDS[2]}" help 2>/dev/null | awk '{sub(/  →.*/, ""); gsub(/,/, ""); print}')"
+        if [[ -z $candidates ]]; then
+            candidates="$(sheet linux help | awk '{sub(/  →.*/, ""); gsub(/,/, ""); print}')"
+        fi
     elif [[ ${COMP_WORDS[1]} != -* && ${COMP_WORDS[1]} != find ]]; then
         candidates="$(sheet "${COMP_WORDS[1]}" help 2>/dev/null | awk '{sub(/  →.*/, ""); gsub(/,/, ""); print}') help all"
     else

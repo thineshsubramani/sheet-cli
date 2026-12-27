@@ -102,3 +102,34 @@ func TestCompare(t *testing.T) {
 		}
 	}
 }
+
+func TestNestedTool(t *testing.T) {
+	dir := t.TempDir()
+	dest := filepath.Join(dir, "catalog.zip")
+	for name, data := range map[string]string{
+		"main.yaml":  "languages: [{name: linux, alias: [linux, li], database: linux.yaml}, {name: perf, parent: linux, database: perf.yaml}]",
+		"linux.yaml": "- {name: performance, alias: [perf], syntax: overview}",
+		"perf.yaml":  "- {name: stat, syntax: counters}",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := syncCatalog(dir, dest); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"list"}, "linux          li\n"},
+		{[]string{"linux", "perf"}, "overview\n"},
+		{[]string{"perf", "stat"}, "counters\n"},
+		{[]string{"li", "perf", "stat"}, "counters\n"},
+	} {
+		var b bytes.Buffer
+		if err := (view{out: &b, raw: true}).query(dest, tc.args); err != nil || b.String() != tc.want {
+			t.Fatalf("%v: %q %v", tc.args, b.String(), err)
+		}
+	}
+}

@@ -20,8 +20,8 @@ const origin = "https://raw.githubusercontent.com/thineshsubramani/cheatsheet/ma
 const limit = 4 << 20
 
 type language struct {
-	Name, Database string
-	Alias          []string
+	Name, Database, Parent string
+	Alias                  []string
 }
 type manifest struct {
 	Languages []language

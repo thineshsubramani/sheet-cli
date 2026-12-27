@@ -34,6 +34,7 @@ Common keys where applicable
   compare go rust struct    cmp go bash map get
   promql logql sql mongo    select filter group p95 l1..l6
   linux triage cpu mem io ss logs dns fd builtin
+  linux perf stat / linux bpftrace net / linux packages apt
 `
 
 type view struct {
@@ -155,7 +156,16 @@ func (v view) query(dest string, args []string) error {
 			fmt.Fprint(v.out, usage)
 		}
 		for _, l := range m.Languages {
-			fmt.Fprintf(v.out, "%-14s %s\n", l.Name, strings.Join(l.Alias, ", "))
+			if l.Parent != "" {
+				continue
+			}
+			var aliases []string
+			for _, alias := range l.Alias {
+				if alias != l.Name {
+					aliases = append(aliases, alias)
+				}
+			}
+			fmt.Fprintf(v.out, "%-14s %s\n", l.Name, strings.Join(aliases, ", "))
 		}
 		return nil
 	}
@@ -169,6 +179,15 @@ func (v view) query(dest string, args []string) error {
 	for _, l := range m.Languages {
 		if strings.EqualFold(args[0], l.Name) || matchesAlias(l.Alias, args[0]) {
 			lang, keys = l.Name, args[1:]
+			// Keep bare parent cards (linux perf) and route qualified tool queries.
+			if len(keys) >= 2 {
+				for _, child := range m.Languages {
+					if child.Parent == lang && child.Name == keys[0] {
+						lang, keys = child.Name, keys[1:]
+						break
+					}
+				}
+			}
 			break
 		}
 	}
