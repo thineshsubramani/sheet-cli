@@ -74,3 +74,31 @@ func TestOperations(t *testing.T) {
 		}
 	}
 }
+
+func TestCompare(t *testing.T) {
+	dir := t.TempDir()
+	dest := filepath.Join(dir, "catalog.zip")
+	for name, data := range map[string]string{
+		"main.yaml": "languages: [{name: golang, alias: [go], database: go.yaml}, {name: rust, database: rust.yaml}]",
+		"go.yaml":   "- {name: interface, syntax: implicit}\n- {name: onlygo, syntax: x}",
+		"rust.yaml": "- {name: trait, alias: [interface], syntax: explicit}",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := syncCatalog(dir, dest); err != nil {
+		t.Fatal(err)
+	}
+	var b bytes.Buffer
+	v := view{out: &b}
+	if err := v.query(dest, []string{"compare", "go", "rust", "interface"}); err != nil || b.String() != "golang / interface\nimplicit\n\nrust / trait\nexplicit\n" {
+		t.Fatal(err, b.String())
+	}
+	for _, args := range [][]string{{"cmp"}, {"cmp", "go", "rust", "onlygo"}, {"cmp", "go", "golang", "interface"}, {"cmp", "go", "missing", "interface"}} {
+		b.Reset()
+		if v.query(dest, args) == nil || b.Len() != 0 {
+			t.Fatal(args, b.String())
+		}
+	}
+}

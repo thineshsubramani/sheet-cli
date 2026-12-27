@@ -2,7 +2,13 @@
 _sheet_complete() {
     local current="${COMP_WORDS[COMP_CWORD]}" candidates
     if (( COMP_CWORD == 1 )); then
-        candidates="$(sheet list | awk '{gsub(/,/, ""); print}') help list sync find"
+        candidates="$(sheet list | awk '{gsub(/,/, ""); print}') help list sync find compare cmp"
+    elif [[ ${COMP_WORDS[1]} == compare || ${COMP_WORDS[1]} == cmp ]]; then
+        if (( COMP_CWORD < 4 )); then
+            candidates="$(sheet list | tr -d ,)"
+        else
+            candidates="$(sheet "${COMP_WORDS[2]}" help | awk '{sub(/  →.*/, ""); gsub(/,/, ""); print}')"
+        fi
     elif [[ ${COMP_WORDS[1]} != -* && ${COMP_WORDS[1]} != find ]]; then
         candidates="$(sheet "${COMP_WORDS[1]}" help 2>/dev/null | awk '{sub(/  →.*/, ""); gsub(/,/, ""); print}') help all"
     else

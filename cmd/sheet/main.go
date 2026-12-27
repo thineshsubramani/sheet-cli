@@ -15,6 +15,7 @@ const usage = `sheet <topic> [card ...]      e.g. sheet go for,slc
 sheet <topic> help            names, shortcuts and groups
 sheet <topic> all             every card once
 sheet <command>               shortcut for Linux, e.g. sheet ss
+sheet compare go rust struct  compare one shared key or group (alias: cmp)
 sheet find <words>            search all topics offline
 sheet sync                    install or refresh the full catalog
 sheet -backend DIR sync       install a local catalog
@@ -29,7 +30,9 @@ Common keys where applicable
   adv   error iter sort concurrency cleanup + topic-specific patterns
   ds    arr slc map stack queue     bs  binary search (programming and Bash)
   bash  getopts nameref regex lock expand retry
-  rust own borrow lifetime trait iter error
+  rust own borrow lifetime trait interface iter error
+  compare go rust struct    cmp go bash map get
+  promql logql sql mongo    select filter group p95 l1..l6
   linux triage cpu mem io ss logs dns fd builtin
 `
 
@@ -155,6 +158,9 @@ func (v view) query(dest string, args []string) error {
 			fmt.Fprintf(v.out, "%-14s %s\n", l.Name, strings.Join(l.Alias, ", "))
 		}
 		return nil
+	}
+	if args[0] == "compare" || args[0] == "cmp" {
+		return v.compare(z, m, args[1:])
 	}
 	if args[0] == "find" || args[0] == "search" {
 		return v.search(z, m, args[1:])
