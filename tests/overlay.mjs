@@ -53,4 +53,8 @@ for (const topic of db.topics) {
     for (const item of root.choices) db.lookup(item.text);
     for (const card of topic.Cards) db.lookup(topic.Name + ' ' + card.Name);
 }
+const cmd = 'kubectl exec api -- ls /  # list';
+assert.equal(syntax(cmd, themes.glacier, false, 'kubernetes').split('\n')[0], 'kubectl exec api -- ls /');
+assert.equal(syntax('.foo // .bar', themes.glacier, false, 'kubernetes'), '.foo // .bar');
+assert.match(syntax('type Name string // alias', themes.glacier, false, 'golang'), /string\n<span/);
 console.log('Sheet overlay passed for', db.topics.length, 'topics');

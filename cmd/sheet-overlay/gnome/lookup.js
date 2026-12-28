@@ -75,7 +75,7 @@ function build(topic, names) {
             if (c.Name === k + '-' + verb) nested.add(c);
         }
     }
-    return {keys, children, labels, rows, roots: rows.filter(row => !nested.has(row))};
+    return {topic: topic.Name, keys, children, labels, rows, roots: rows.filter(row => !nested.has(row))};
 }
 
 export class Catalog {
@@ -121,7 +121,7 @@ export class Catalog {
             if (c.Include?.length) {
                 for (const key of c.Include) add(menu, menu.keys.get(key.toLowerCase()), side);
             } else {
-                hits.push({name: side ? side + ' / ' + c.Name : c.Name, syntax: c.Syntax, side});
+                hits.push({name: side ? side + ' / ' + c.Name : c.Name, syntax: c.Syntax, topic: menu.topic, side});
             }
         };
         if (!lang || (['help', 'list', '--help'].includes(lang) && !rest))

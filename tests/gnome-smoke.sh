@@ -24,6 +24,7 @@ dbus-run-session -- bash -eu -c '
       rm "$SHEET_TEST_DIR/reload"
       "$SHEET_TEST_DIR/sheet-overlay" -backend "$1" sync
     fi
+    if test -e "$SHEET_TEST_DIR/failed"; then exit 1; fi
     if test -e "$SHEET_TEST_DIR/passed"; then exit 0; fi
     sleep 1
   done

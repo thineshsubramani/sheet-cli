@@ -244,7 +244,7 @@ export default class Sheet extends Extension {
             const title = String(this.page * size + i + 1).padStart(2, '0') + '  ' + c.name;
             panel.add_child(label(title, `background-color: ${heading}; color: ${accent}; padding: 6px 10px; font-weight: bold;`));
             if (this.focus < 0 || this.focus === i) {
-                panel.add_child(label(syntax(c.syntax, this.palette, this.settings.get_boolean('color')),
+                panel.add_child(label(syntax(c.syntax, this.palette, this.settings.get_boolean('color'), c.topic),
                     'color: ' + text + '; padding: 10px;', true));
             }
             parent.add_child(panel);

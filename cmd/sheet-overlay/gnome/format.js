@@ -12,17 +12,23 @@ export function suggestion(choice, active, palette) {
         escape(label.slice(end));
 }
 
-export function syntax(source, palette, color) {
+const slash = new Set(['golang', 'rust', 'c', 'cpp', 'javascript', 'nodejs', 'terraform',
+    'alloy', 'bevy', 'wgpu', 'tokio', 'mongodb']);
+export function syntax(source, palette, color, topic) {
     const [, , , , hint, , keyword, string, literal] = palette;
     // Lightweight highlighting for display only. Quoted comment markers stay inline.
-    const tokens = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`[^`]*`|(?:^|\s)(?:#|\/\/|--)\s.*$|\b(?:let|mut|fn|struct|type|func|for|while|if|else|in|range|var|const|match|return|impl|async|await|def|class|select|from|where|true|false)\b|\b\d+(?:\.\d+)?\b|--?[a-z][\w-]*/gi;
+    const tokens = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`[^`]*`|(?:^|\s)(?:#|\/\/|--)(?=\s)|\b(?:let|mut|fn|struct|type|func|for|while|if|else|in|range|var|const|match|return|impl|async|await|def|class|select|from|where|true|false)\b|\b\d+(?:\.\d+)?\b|--?[a-z][\w-]*/gi;
     return source.trimEnd().split('\n').map(line => {
         let out = '', offset = 0;
         for (const found of line.matchAll(tokens)) {
             const token = found[0];
             out += escape(line.slice(offset, found.index));
-            if (/^\s*(#|\/\/|--)\s/.test(token))
-                return (out.trim() ? out.trimEnd() + '\n' : '') + tint(token.trimStart(), hint);
+            const marker = token.trim();
+            if (marker === '#' || (marker === '//' && slash.has(topic)) ||
+                (marker === '--' && ['postgres', 'sheet'].includes(topic))) {
+                const note = line.slice(found.index).trimStart();
+                return (out.trim() ? out.trimEnd() + '\n' : out) + tint(note, hint);
+            }
             const tone = /^['"`]/.test(token) ? string : /^[-\d]/.test(token) ? literal : keyword;
             out += color ? tint(token, tone) : escape(token);
             offset = found.index + token.length;
