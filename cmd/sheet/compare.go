@@ -4,16 +4,18 @@ import (
 	"archive/zip"
 	"fmt"
 	"strings"
+
+	"github.com/thineshsubramani/sheet-cli/internal/catalog"
 )
 
 // Resolve both topics from one snapshot and validate both sides before printing.
-func (v view) compare(z *zip.ReadCloser, m manifest, args []string) error {
+func (v view) compare(z *zip.ReadCloser, m catalog.Manifest, args []string) error {
 	if len(args) < 3 {
 		return fmt.Errorf("usage: sheet compare go rust struct")
 	}
 	key := strings.ToLower(strings.Join(args[2:], " "))
 	var names [2]string
-	var topics [2]topic
+	var topics [2]catalog.Topic
 	for i, token := range args[:2] {
 		for _, l := range m.Languages {
 			if strings.EqualFold(token, l.Name) || matchesAlias(l.Alias, token) {
@@ -27,7 +29,7 @@ func (v view) compare(z *zip.ReadCloser, m manifest, args []string) error {
 		if i == 1 && names[0] == names[1] {
 			return fmt.Errorf("choose two different topics")
 		}
-		if err := get(z, names[i], &topics[i]); err != nil {
+		if err := catalog.Get(z, names[i], &topics[i]); err != nil {
 			return err
 		}
 		if _, ok := topics[i].Index[key]; !ok {

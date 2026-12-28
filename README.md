@@ -15,6 +15,35 @@ alias s=sheet
 
 Add the alias to ~/.bashrc or ~/.zshrc to keep it. Avoid aliasing go, git, terraform or rust tools. Optional Bash tab completion is in [completion.bash](completion.bash). Source it from a local clone.
 
+## Optional GNOME overlay
+
+On a Fedora or Ubuntu GNOME desktop (Shell 45–51), install as your normal user with Go and `glib-compile-schemas`. Skip this on servers and in Docker. The CLI and overlay each work alone. Neither needs Neovim.
+
+```bash
+go install github.com/thineshsubramani/sheet-cli/cmd/sheet-overlay@main
+export PATH="$(go env GOPATH)/bin:$PATH"
+sheet-overlay install
+```
+
+Log out and back in, then run `gnome-extensions enable sheet@thineshsubramani`. From a checkout, `make install-overlay` builds and installs just the overlay. Repeat installation to upgrade the UI. Keep the binary in place because the extension links to it.
+
+- **Ctrl+Alt+M** opens or hides Sheet. Inside, Alt+F docks right, Alt+M floats, Esc returns to work. The desktop dock is a temporary overlay.
+- Type `go for cond struct`, `cmp go rust struct`, `linux journalctl` or `kubectl logs previous`. Use Tab, arrows or Ctrl+N/P, Ctrl+Left/Right for pages, Ctrl+D/B to scroll, Ctrl+U to clear.
+- Alt+Z focuses cards, Alt+Q hides hints, Alt+T/Y cycles themes and Alt+C switches lightweight syntax colors. Query and position stay in memory.
+- Installation seeds the cache if missing. `sheet-overlay sync` and `sheet sync` replace the same ZIP. Both support `-backend ../cheatsheet sync`. GNOME loads a snapshot on first open and after cache replacement. Search is local. The editor keeps its own bundled data.
+
+Optional settings (suggestions 0 fills the grid, blend 0 is opaque). A global Alt+M would take over the editor shortcut.
+
+```bash
+schema="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/sheet@thineshsubramani/schemas"
+gsettings --schemadir "$schema" set org.gnome.shell.extensions.sheet max-cards 3
+gsettings --schemadir "$schema" set org.gnome.shell.extensions.sheet suggestions 0
+gsettings --schemadir "$schema" set org.gnome.shell.extensions.sheet blend 16
+gsettings --schemadir "$schema" set org.gnome.shell.extensions.sheet toggle-sheet-overlay "['<Control><Alt>m']"
+```
+
+Remove with `gnome-extensions uninstall sheet@thineshsubramani`. This leaves the shared catalog and CLI intact.
+
 ## Muscle memory
 
 | Command | Result |

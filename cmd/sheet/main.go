@@ -7,8 +7,9 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"strings"
+
+	"github.com/thineshsubramani/sheet-cli/internal/catalog"
 )
 
 const usage = `sheet <topic> [card ...]      e.g. sheet go for,slc
@@ -42,7 +43,7 @@ type view struct {
 	raw, detail, color bool
 }
 
-func (v view) printCard(lang string, c card) {
+func (v view) printCard(lang string, c catalog.Card) {
 	if !v.raw {
 		start, end := "", ""
 		if v.color {
@@ -56,7 +57,7 @@ func (v view) printCard(lang string, c card) {
 	fmt.Fprintln(v.out, strings.TrimRight(c.Syntax, "\n"))
 }
 
-func (v view) show(lang string, t topic, keys []string) error {
+func (v view) show(lang string, t catalog.Topic, keys []string) error {
 	if len(keys) == 1 && (keys[0] == "help" || keys[0] == "--help" || keys[0] == "-h") {
 		for _, c := range t.Cards {
 			line := strings.Join(c.Alias, ", ")
@@ -108,14 +109,14 @@ func (v view) show(lang string, t topic, keys []string) error {
 	return nil
 }
 
-func (v view) search(z *zip.ReadCloser, m manifest, words []string) error {
+func (v view) search(z *zip.ReadCloser, m catalog.Manifest, words []string) error {
 	if len(words) == 0 {
 		return errors.New("usage: sheet find <words>")
 	}
 	hits := 0
 	for _, l := range m.Languages {
-		var t topic
-		if err := get(z, l.Name, &t); err != nil {
+		var t catalog.Topic
+		if err := catalog.Get(z, l.Name, &t); err != nil {
 			return err
 		}
 		for _, c := range t.Cards {
@@ -147,8 +148,8 @@ func (v view) query(dest string, args []string) error {
 		return fmt.Errorf("run sheet sync to rebuild catalog: %w", err)
 	}
 	defer z.Close()
-	var m manifest
-	if err = get(z, "manifest", &m); err != nil {
+	var m catalog.Manifest
+	if err = catalog.Get(z, "manifest", &m); err != nil {
 		return err
 	}
 	if len(args) == 0 || args[0] == "help" || args[0] == "list" {
@@ -191,8 +192,8 @@ func (v view) query(dest string, args []string) error {
 			break
 		}
 	}
-	var t topic
-	if err = get(z, lang, &t); err != nil {
+	var t catalog.Topic
+	if err = catalog.Get(z, lang, &t); err != nil {
 		return err
 	}
 	if len(keys) == 1 && keys[0] == "for loop" {
@@ -241,7 +242,7 @@ func matchesAlias(aliases []string, s string) bool {
 }
 
 func run() error {
-	base := flag.String("backend", origin, "catalog directory or URL")
+	base := flag.String("backend", catalog.Origin, "catalog directory or URL")
 	raw := flag.Bool("raw", false, "omit headings")
 	detail := flag.Bool("detailed", false, "include descriptions")
 	refresh := flag.Bool("refresh", false, "refresh catalog before lookup")
@@ -252,20 +253,19 @@ func run() error {
 	for i, s := range args {
 		args[i] = strings.ToLower(s)
 	}
-	dir, err := os.UserCacheDir()
+	dest, err := catalog.Path()
 	if err != nil {
 		return err
 	}
-	dest := filepath.Join(dir, "sheet", "catalog-v1.zip")
 	_, stat := os.Stat(dest)
 	syncOnly := *all || len(args) > 0 && args[0] == "sync"
-	if !syncOnly && !*refresh && *base == origin && errors.Is(stat, os.ErrNotExist) && (len(args) == 0 || args[0] == "help") {
+	if !syncOnly && !*refresh && *base == catalog.Origin && errors.Is(stat, os.ErrNotExist) && (len(args) == 0 || args[0] == "help") {
 		fmt.Print(usage)
 		fmt.Println("Run sheet sync to install all topics.")
 		return nil
 	}
-	if syncOnly || *refresh || *base != origin || errors.Is(stat, os.ErrNotExist) {
-		if err = syncCatalog(*base, dest); err != nil {
+	if syncOnly || *refresh || *base != catalog.Origin || errors.Is(stat, os.ErrNotExist) {
+		if err = catalog.Sync(*base, dest); err != nil {
 			return fmt.Errorf("sync failed: %w", err)
 		}
 		if syncOnly {

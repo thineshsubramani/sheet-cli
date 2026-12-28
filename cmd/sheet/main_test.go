@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/thineshsubramani/sheet-cli/internal/catalog"
 )
 
 func TestCatalog(t *testing.T) {
@@ -22,11 +24,11 @@ func TestCatalog(t *testing.T) {
 	write("cards.yaml", `- {name: for, syntax: first, alias: [range]}
 - {name: while, syntax: second}
 - {name: loop, alias: [loops], include: [for, while]}`)
-	if err := syncCatalog(dir, dest); err != nil {
+	if err := catalog.Sync(dir, dest); err != nil {
 		t.Fatal(err)
 	}
 	write("cards.yaml", "- {name: broken, include: [missing]}")
-	if syncCatalog(dir, dest) == nil {
+	if catalog.Sync(dir, dest) == nil {
 		t.Fatal("accepted broken group")
 	}
 	for _, tc := range []struct {
@@ -47,16 +49,16 @@ func TestCatalog(t *testing.T) {
 
 func TestInvalid(t *testing.T) {
 	for _, s := range []string{"[]", "[{name: x, syntax: a}, {name: X, syntax: b}]", "[{name: x, include: [x]}]", "[{name: x, syntax: a, include: [x]}]"} {
-		if _, err := compile([]byte(s)); err == nil {
+		if _, err := catalog.Compile([]byte(s)); err == nil {
 			t.Fatal(s)
 		}
 	}
 	srv := httptest.NewServer(http.NotFoundHandler())
 	defer srv.Close()
-	if _, err := readSource(srv.URL, "main.yaml"); err == nil {
+	if _, err := catalog.ReadSource(srv.URL, "main.yaml"); err == nil {
 		t.Fatal("accepted 404")
 	}
-	if _, err := readSource(".", "../test"); err == nil {
+	if _, err := catalog.ReadSource(".", "../test"); err == nil {
 		t.Fatal("accepted traversal")
 	}
 }
@@ -87,7 +89,7 @@ func TestCompare(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := syncCatalog(dir, dest); err != nil {
+	if err := catalog.Sync(dir, dest); err != nil {
 		t.Fatal(err)
 	}
 	var b bytes.Buffer
@@ -115,7 +117,7 @@ func TestNestedTool(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := syncCatalog(dir, dest); err != nil {
+	if err := catalog.Sync(dir, dest); err != nil {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct {

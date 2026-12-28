@@ -1,4 +1,4 @@
-package main
+package catalog
 
 import (
 	"archive/zip"
@@ -16,22 +16,22 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-const origin = "https://raw.githubusercontent.com/thineshsubramani/cheatsheet/main"
+const Origin = "https://raw.githubusercontent.com/thineshsubramani/cheatsheet/main"
 const limit = 4 << 20
 
-type language struct {
+type Language struct {
 	Name, Database, Parent string
 	Alias                  []string
 }
-type manifest struct {
-	Languages []language
+type Manifest struct {
+	Languages []Language
 }
-type card struct {
+type Card struct {
 	Name, Syntax, Description string
 	Alias, Include            []string
 }
-type topic struct {
-	Cards []card
+type Topic struct {
+	Cards []Card
 	Index map[string]int
 }
 
@@ -55,8 +55,8 @@ func register(idx map[string]int, i int, name string, aliases []string) error {
 	return nil
 }
 
-func compile(data []byte) (topic, error) {
-	t := topic{Index: make(map[string]int)}
+func Compile(data []byte) (Topic, error) {
+	t := Topic{Index: make(map[string]int)}
 	if err := yaml.Unmarshal(data, &t.Cards); err != nil {
 		return t, err
 	}
@@ -84,7 +84,7 @@ func compile(data []byte) (topic, error) {
 
 var client = &http.Client{Timeout: 15 * time.Second}
 
-func readSource(base, path string) ([]byte, error) {
+func ReadSource(base, path string) ([]byte, error) {
 	if !filepath.IsLocal(path) || strings.ContainsAny(path, "?#%\\") {
 		return nil, fmt.Errorf("invalid path %q", path)
 	}
@@ -131,12 +131,12 @@ func put(z *zip.Writer, name string, v any) error {
 	return err
 }
 
-func syncCatalog(base, dest string) error {
-	data, err := readSource(base, "main.yaml")
+func Sync(base, dest string) error {
+	data, err := ReadSource(base, "main.yaml")
 	if err != nil {
 		return err
 	}
-	var m manifest
+	var m Manifest
 	if err = yaml.Unmarshal(data, &m); err != nil {
 		return err
 	}
@@ -164,11 +164,11 @@ func syncCatalog(base, dest string) error {
 		if !filepath.IsLocal(l.Name) || strings.ContainsAny(l.Name, "/\\") || l.Name == "manifest" || l.Name == "." {
 			return fmt.Errorf("invalid topic %q", l.Name)
 		}
-		raw, err := readSource(base, l.Database)
+		raw, err := ReadSource(base, l.Database)
 		if err != nil {
 			return err
 		}
-		t, err := compile(raw)
+		t, err := Compile(raw)
 		if err != nil {
 			return fmt.Errorf("%s: %w", l.Name, err)
 		}
@@ -188,7 +188,7 @@ func syncCatalog(base, dest string) error {
 	return os.Rename(tmp.Name(), dest)
 }
 
-func get(z *zip.ReadCloser, name string, v any) error {
+func Get(z *zip.ReadCloser, name string, v any) error {
 	f, err := z.Open(name)
 	if err != nil {
 		return err
@@ -202,4 +202,13 @@ func get(z *zip.ReadCloser, name string, v any) error {
 		return errors.New("oversized cache record")
 	}
 	return json.Unmarshal(b, v)
+}
+
+// Path is shared by all standalone clients, including XDG_CACHE_HOME overrides.
+func Path() (string, error) {
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "sheet", "catalog-v1.zip"), nil
 }
