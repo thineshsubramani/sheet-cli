@@ -37,6 +37,32 @@ jobs:
           for lang in go rs python c cpp js node bash; do
             /tmp/sheet "$lang" ds bs > /dev/null
           done
+          for lang in go rust c; do
+            /tmp/sheet "$lang" 2d builtin net socket tcp udp http ws kernel mem binary gpu > /dev/null
+            for key in "slc 2d" "tcp frame" "udp recv" "http get" "ws read" "kernel epoll" "cuda launch"; do
+              read -r noun verb <<< "$key"
+              /tmp/sheet -raw "$lang" "$noun" "$verb" > /tmp/one-card
+              test -s /tmp/one-card
+            done
+          done
+          /tmp/sheet cmp go rust tcp frame | grep -F 'rust / tcp-frame'
+          /tmp/sheet cmp c rust 2d flat | grep -F 'c / 2d-flat'
+          # Parse reference fragments without compiling dependencies or executing examples.
+          for group in 2d net socket tcp udp http ws binary mem kernel gpu builtin; do
+            for lang in go rust; do
+              /tmp/sheet "$lang" "$group" > /tmp/systems-group
+              awk -v lang="$lang" '$1 == (lang == "go" ? "golang" : lang) && $2 == "/" {print $3}' /tmp/systems-group |
+              while read -r key; do
+                echo "Parsing $lang $key"
+                /tmp/sheet -raw "$lang" "$key" > /tmp/fragment
+                if [[ "$lang" == go ]]; then
+                  gofmt < /tmp/fragment > /dev/null
+                else
+                  { echo 'fn example() {'; cat /tmp/fragment; echo '}'; } | rustfmt --edition 2021 --emit stdout > /dev/null
+                fi
+              done
+            done
+          done
           export PATH="/tmp:$PATH"
           source ./completion.bash
           COMP_CWORD=2

@@ -48,6 +48,25 @@ const html = syntax('echo "a # b"  # note\n<b>&</b>', themes.glacier, false);
 assert.equal(html.split('\n')[0], 'echo "a # b"');
 assert(html.includes('&lt;b&gt;&amp;&lt;/b&gt;'));
 assert.equal(Object.keys(themes).length, 26);
+for (const lang of ['go', 'rust', 'c']) {
+    for (const [q, want] of Object.entries({
+        '2d': '2d-fixed 2d-dynamic 2d-flat',
+        'slc 2d': '2d-dynamic',
+        'net': 'net-dns net-addr net-cidr',
+        'socket': 'socket-tcp socket-udp socket-unix',
+        'tcp frame': 'tcp-frame',
+        'http': 'http-get http-post http-timeout',
+        'websocket read': 'ws-read',
+        'kernel epoll': 'kernel-epoll',
+        'cuda launch': 'gpu-launch',
+        'builtin seq': 'builtin-seq',
+    })) assert.equal(names(lang + ' ' + q), want, lang + ' ' + q);
+    const sockets = db.lookup(lang + ' socket', {limit: 9}).choices;
+    assert.deepEqual(sockets.slice(0, 3).map(c => c.label), ['tcp', 'udp', 'unix']);
+    assert.equal(db.lookup(lang + ' tcp fr').choices[0].text, lang + ' tcp frame ');
+}
+assert.equal(names('cmp go rust 2d flat'), 'go / 2d-flat rust / 2d-flat');
+assert.equal(names('cmp c rust tcp frame'), 'c / tcp-frame rust / tcp-frame');
 for (const topic of db.topics) {
     const root = db.lookup(topic.Name);
     for (const item of root.choices) db.lookup(item.text);
